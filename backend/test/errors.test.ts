@@ -30,7 +30,7 @@ describe('error handling', () => {
 
     const res = await app.inject({ method: 'GET', url: '/customers', headers: authHeader() });
     expect(res.statusCode).toBe(200);
-    expect(res.json().length).toBeGreaterThan(0);
+    expect(res.json().data.length).toBeGreaterThan(0);
   });
 
   it('returns 503 when postgres is down and the cache is cold', async () => {

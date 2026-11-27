@@ -65,11 +65,16 @@
 	<CustomerList
 		status={store.status}
 		error={store.error}
-		customers={store.filtered}
+		customers={store.paged}
+		totalCount={store.filtered.length}
+		page={store.page}
+		totalPages={store.totalPages}
+		pageSize={store.pageSize}
 		hasActiveFilters={store.hasActiveFilters}
 		onretry={() => store.load()}
 		onclearfilters={() => store.clearFilters()}
 		onselect={(customer: Customer) => (selected = customer)}
+		onpagechange={(p: number) => store.setPage(p)}
 	/>
 </main>
 

@@ -9,14 +9,15 @@ describe('GET /customers', () => {
     await app?.close();
   });
 
-  it('returns the full list shaped correctly', async () => {
+  it('returns the full list shaped correctly, with a message', async () => {
     app = await buildTestApp();
     const res = await app.inject({ method: 'GET', url: '/customers', headers: authHeader() });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(Array.isArray(body)).toBe(true);
-    expect(body.length).toBeGreaterThan(0);
-    expect(body[0]).toMatchObject({
+    expect(body.message).toBe('Customers retrieved successfully');
+    expect(Array.isArray(body.data)).toBe(true);
+    expect(body.data.length).toBeGreaterThan(0);
+    expect(body.data[0]).toMatchObject({
       id: expect.any(String),
       name: expect.any(String),
       email: expect.any(String),
@@ -34,8 +35,8 @@ describe('GET /customers', () => {
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.length).toBeGreaterThan(0);
-    expect(body.every((c: { status: string }) => c.status === 'BLOCKED')).toBe(true);
+    expect(body.data.length).toBeGreaterThan(0);
+    expect(body.data.every((c: { status: string }) => c.status === 'BLOCKED')).toBe(true);
   });
 
   it('search ignores accents: "perez" matches "Pérez"', async () => {
@@ -47,7 +48,20 @@ describe('GET /customers', () => {
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.some((c: { name: string }) => c.name.includes('Pérez'))).toBe(true);
+    expect(body.data.some((c: { name: string }) => c.name.includes('Pérez'))).toBe(true);
+  });
+
+  it('returns "No customers found" (still 200) when a filter matches nothing', async () => {
+    app = await buildTestApp();
+    const res = await app.inject({
+      method: 'GET',
+      url: '/customers?q=this-matches-no-one',
+      headers: authHeader(),
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.message).toBe('No customers found');
+    expect(body.data).toEqual([]);
   });
 
   it('serves the second call from the redis cache', async () => {

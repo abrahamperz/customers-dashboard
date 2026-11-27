@@ -15,8 +15,32 @@ export class CustomersStore {
 	data = $state<Customer[]>([]);
 	status = $state<LoadStatus>('idle');
 	error = $state<string | null>(null);
-	filter = $state<StatusFilterValue>('ALL');
-	query = $state('');
+	/** HTTP status code from the failed request (or 'network'/'timeout' when there wasn't one). */
+	errorStatus = $state<number | 'network' | 'timeout' | null>(null);
+	#filter = $state<StatusFilterValue>('ALL');
+	#query = $state('');
+	page = $state(1);
+	readonly pageSize = 10;
+
+	get filter(): StatusFilterValue {
+		return this.#filter;
+	}
+
+	/** Changing the filter always jumps back to page 1. */
+	set filter(value: StatusFilterValue) {
+		this.#filter = value;
+		this.page = 1;
+	}
+
+	get query(): string {
+		return this.#query;
+	}
+
+	/** Changing the search query always jumps back to page 1. */
+	set query(value: string) {
+		this.#query = value;
+		this.page = 1;
+	}
 
 	searched = $derived.by(() => {
 		const needle = normalize(this.query);
@@ -40,15 +64,33 @@ export class CustomersStore {
 
 	hasActiveFilters = $derived(this.filter !== 'ALL' || this.query.trim().length > 0);
 
+	totalPages = $derived.by(() => Math.max(1, Math.ceil(this.filtered.length / this.pageSize)));
+
+	paged = $derived.by(() => {
+		const start = (this.page - 1) * this.pageSize;
+		return this.filtered.slice(start, start + this.pageSize);
+	});
+
+	setPage(page: number) {
+		this.page = Math.min(Math.max(1, page), this.totalPages);
+	}
+
 	async load() {
 		this.status = 'loading';
 		this.error = null;
+		this.errorStatus = null;
 		try {
 			this.data = await fetchCustomers();
 			this.status = 'success';
 		} catch (err: unknown) {
 			this.status = 'error';
-			this.error = err instanceof ApiError ? err.message : 'Ocurrió un error inesperado.';
+			if (err instanceof ApiError) {
+				this.error = err.message;
+				this.errorStatus = err.status;
+			} else {
+				this.error = 'Ocurrió un error inesperado.';
+				this.errorStatus = null;
+			}
 		}
 	}
 

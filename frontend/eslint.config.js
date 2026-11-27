@@ -46,7 +46,13 @@ export default defineConfig(
 			// type (e.g. CustomerStatus, a button/badge variant), never with
 			// unsanitized input, so this rule's generic warning is reviewed
 			// and disabled case by case here.
-			'security/detect-object-injection': 'off'
+			'security/detect-object-injection': 'off',
+			// Lets `{#each { length: n } as _, i}`-style filler loops name their
+			// unused item binding `_` without tripping the linter.
+			'@typescript-eslint/no-unused-vars': [
+				'error',
+				{ varsIgnorePattern: '^_', argsIgnorePattern: '^_' }
+			]
 		}
 	}
 );

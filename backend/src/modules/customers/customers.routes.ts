@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import {
   customerJsonSchema,
+  customersListResponseJsonSchema,
   errorJsonSchema,
   listCustomersQueryJsonSchema,
   listCustomersQuerySchema,
@@ -26,7 +27,7 @@ export default async function customersRoutes(
         summary: 'List customers',
         querystring: listCustomersQueryJsonSchema,
         response: {
-          200: { type: 'array', items: customerJsonSchema },
+          200: customersListResponseJsonSchema,
           401: errorJsonSchema,
           429: errorJsonSchema,
           503: errorJsonSchema,
@@ -35,7 +36,11 @@ export default async function customersRoutes(
     },
     async (request) => {
       const query = listCustomersQuerySchema.parse(request.query);
-      return service.list(query);
+      const data = await service.list(query);
+      return {
+        message: data.length === 0 ? 'No customers found' : 'Customers retrieved successfully',
+        data,
+      };
     },
   );
 

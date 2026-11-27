@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+
 	let {
 		value = $bindable(''),
 		placeholder = 'Buscar por nombre o email…',
@@ -10,8 +12,10 @@
 
 	// Keeps the input in sync when `value` changes from the outside
 	// (e.g. "Limpiar filtros" or a URL navigation), without fighting the debounce.
+	// `local` is read through `untrack` so writing it from handleInput below
+	// doesn't re-trigger this effect and stomp on the keystroke you just typed.
 	$effect(() => {
-		if (value !== local) local = value;
+		if (value !== untrack(() => local)) local = value;
 	});
 
 	function handleInput(event: Event) {

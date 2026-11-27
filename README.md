@@ -51,11 +51,12 @@ Los tests del backend no requieren Postgres/Redis reales: usan `pg-mem` (ejecuta
 
 ## Versionado
 
-El repo avanza en 4 commits, uno por contenedor, cada uno etiquetado y publicado como GitHub Release:
+El repo avanza en commits etiquetados y publicados como GitHub Release. Ver [CHANGELOG.md](CHANGELOG.md) para el detalle de cada versión.
 
-| Commit | Tag | Contenido |
-|---|---|---|
-| 1 | `v0.0.0` | Redis, docker-compose, CI/CD |
-| 2 | `v0.0.4` | Postgres (schema + seed de clientes) |
-| 3 | `v0.1.0` | Backend (API + Swagger + auth + rate limit, persistido en Postgres) |
-| 4 | `v0.2.0` | Frontend (dashboard SvelteKit) |
+| Tag | Contenido |
+|---|---|
+| `v0.0.0` | Redis, docker-compose, CI/CD |
+| `v0.0.4` | Postgres (schema + seed de clientes) |
+| `v0.1.0` | Backend (API + Swagger + auth + rate limit, persistido en Postgres) |
+| `v0.2.0` | Frontend (dashboard SvelteKit) |
+| `v0.2.1` | Fixes de frontend (buscador, paginación, rediseño) + `message` en `GET /customers` |

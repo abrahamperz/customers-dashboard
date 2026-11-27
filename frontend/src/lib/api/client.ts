@@ -38,5 +38,6 @@ export async function fetchCustomers(params: FetchCustomersParams = {}): Promise
 		);
 	}
 
-	return (await res.json()) as Customer[];
+	const body = (await res.json()) as { message: string; data: Customer[] };
+	return body.data;
 }

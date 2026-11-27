@@ -20,13 +20,18 @@
 	];
 </script>
 
-<div class="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
+<div
+	class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+	role="group"
+	aria-label="Filtrar por estado"
+>
 	{#each OPTIONS as option (option.value)}
 		<button
 			type="button"
 			aria-pressed={value === option.value}
 			onclick={() => onchange(option.value)}
-			class="rounded-full px-3 py-1.5 text-sm font-medium transition {value === option.value
+			class="w-full rounded-full px-3 py-1.5 text-sm font-medium transition sm:w-auto {value ===
+			option.value
 				? 'bg-indigo-600 text-white'
 				: 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'}"
 		>

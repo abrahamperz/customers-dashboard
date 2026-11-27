@@ -5,6 +5,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import ErrorState from '#lib/components/ui/ErrorState.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
+	import Pagination from '#lib/components/ui/Pagination.svelte';
 	import type { Customer } from '#lib/types/customer.ts';
 	import type { LoadStatus } from './customers.state.svelte';
 
@@ -12,18 +13,28 @@
 		status,
 		error,
 		customers,
+		totalCount,
+		page,
+		totalPages,
+		pageSize,
 		hasActiveFilters,
 		onretry,
 		onclearfilters,
-		onselect
+		onselect,
+		onpagechange
 	}: {
 		status: LoadStatus;
 		error: string | null;
 		customers: Customer[];
+		totalCount: number;
+		page: number;
+		totalPages: number;
+		pageSize: number;
 		hasActiveFilters: boolean;
 		onretry: () => void;
 		onclearfilters: () => void;
 		onselect: (c: Customer) => void;
+		onpagechange: (page: number) => void;
 	} = $props();
 
 	const skeletonRows = [0, 1, 2, 3, 4, 5];
@@ -37,7 +48,7 @@
 	</div>
 {:else if status === 'error'}
 	<ErrorState message={error ?? 'Ocurrió un error.'} {onretry} />
-{:else if customers.length === 0}
+{:else if totalCount === 0}
 	<EmptyState
 		title={hasActiveFilters
 			? 'No hay clientes que coincidan con tu búsqueda'
@@ -53,6 +64,11 @@
 		{/snippet}
 	</EmptyState>
 {:else}
-	<CustomerTable {customers} {onselect} />
-	<CustomerCard {customers} {onselect} />
+	<div class="space-y-3">
+		<CustomerTable {customers} {onselect} minRows={totalPages > 1 ? pageSize : 0} />
+		<CustomerCard {customers} {onselect} />
+		{#if totalPages > 1}
+			<Pagination {page} {totalPages} onchange={onpagechange} />
+		{/if}
+	</div>
 {/if}

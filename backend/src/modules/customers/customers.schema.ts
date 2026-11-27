@@ -56,3 +56,12 @@ export const listCustomersQueryJsonSchema = {
     q: { type: 'string', maxLength: 200 },
   },
 } as const;
+
+export const customersListResponseJsonSchema = {
+  type: 'object',
+  required: ['message', 'data'],
+  properties: {
+    message: { type: 'string' },
+    data: { type: 'array', items: customerJsonSchema },
+  },
+} as const;
