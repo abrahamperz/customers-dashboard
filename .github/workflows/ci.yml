@@ -13,6 +13,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Create .env from the example
+        run: cp .env.example .env
+
       - name: Validate docker-compose config
         run: docker compose config
 
