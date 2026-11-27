@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  redis:
+    name: redis / compose config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate docker-compose config
+        run: docker compose config
+
+      - name: Start redis
+        run: docker compose up -d redis
+
+      - name: Wait for redis healthcheck
+        run: |
+          for i in $(seq 1 20); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' customers-redis 2>/dev/null || echo "starting")
+            if [ "$status" = "healthy" ]; then
+              echo "redis is healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "redis never became healthy"
+          docker logs customers-redis || true
+          exit 1
+
+      - name: Ping redis
+        run: docker exec customers-redis redis-cli ping
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
+
+  backend:
+    name: backend / lint, typecheck, audit, test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check backend exists
+        id: check
+        run: echo "exists=$( [ -f package.json ] && echo true || echo false )" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'true'
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'true'
+        run: npm ci
+
+      - name: Format check (prettier)
+        if: steps.check.outputs.exists == 'true'
+        run: npm run format:check
+
+      - name: Lint (eslint + eslint-plugin-security)
+        if: steps.check.outputs.exists == 'true'
+        run: npm run lint
+
+      - name: Typecheck
+        if: steps.check.outputs.exists == 'true'
+        run: npm run typecheck
+
+      - name: Dependency audit (bandit-equivalent)
+        if: steps.check.outputs.exists == 'true'
+        run: npm audit --audit-level=high
+
+      - name: Unit / endpoint tests
+        if: steps.check.outputs.exists == 'true'
+        run: npm test
+
+  frontend:
+    name: frontend / lint, typecheck, audit, test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check frontend exists
+        id: check
+        run: echo "exists=$( [ -f package.json ] && echo true || echo false )" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.exists == 'true'
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        if: steps.check.outputs.exists == 'true'
+        run: npm ci
+
+      - name: Format check (prettier)
+        if: steps.check.outputs.exists == 'true'
+        run: npm run format:check
+
+      - name: Lint (eslint + eslint-plugin-security)
+        if: steps.check.outputs.exists == 'true'
+        run: npm run lint
+
+      - name: Typecheck (svelte-check)
+        if: steps.check.outputs.exists == 'true'
+        run: npm run typecheck
+
+      - name: Dependency audit (bandit-equivalent)
+        if: steps.check.outputs.exists == 'true'
+        run: npm audit --audit-level=high
+
+      - name: Unit tests
+        if: steps.check.outputs.exists == 'true'
+        run: npm test
