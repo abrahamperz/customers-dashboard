@@ -33,23 +33,32 @@ services:
       retries: 5
     restart: unless-stopped
 
-  # backend:
-  #   build: ./backend
-  #   container_name: customers-backend
-  #   env_file: .env
-  #   environment:
-  #     REDIS_URL: redis://redis:6379
-  #   ports:
-  #     - "3000:3000"
-  #   depends_on:
-  #     redis:
-  #       condition: service_healthy
-  #   healthcheck:
-  #     test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #   restart: unless-stopped
+  backend:
+    build: ./backend
+    container_name: customers-backend
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://${POSTGRES_USER:-customers}:${POSTGRES_PASSWORD:-customers}@postgres:5432/${POSTGRES_DB:-customers}
+    ports:
+      - "3000:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
   # frontend:
   #   build: ./frontend
