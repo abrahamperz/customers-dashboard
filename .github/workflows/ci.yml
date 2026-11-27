@@ -7,8 +7,8 @@ on:
     branches: ["**"]
 
 jobs:
-  redis:
-    name: redis / compose config
+  infra:
+    name: redis + postgres / compose config
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,25 +16,35 @@ jobs:
       - name: Validate docker-compose config
         run: docker compose config
 
-      - name: Start redis
-        run: docker compose up -d redis
+      - name: Start redis and postgres
+        run: docker compose up -d redis postgres
 
-      - name: Wait for redis healthcheck
+      - name: Wait for healthchecks
         run: |
-          for i in $(seq 1 20); do
-            status=$(docker inspect -f '{{.State.Health.Status}}' customers-redis 2>/dev/null || echo "starting")
-            if [ "$status" = "healthy" ]; then
-              echo "redis is healthy"
-              exit 0
-            fi
-            sleep 2
+          for container in customers-redis customers-postgres; do
+            for i in $(seq 1 20); do
+              status=$(docker inspect -f '{{.State.Health.Status}}' "$container" 2>/dev/null || echo "starting")
+              if [ "$status" = "healthy" ]; then
+                echo "$container is healthy"
+                break
+              fi
+              sleep 2
+              if [ "$i" = "20" ]; then
+                echo "$container never became healthy"
+                docker logs "$container" || true
+                exit 1
+              fi
+            done
           done
-          echo "redis never became healthy"
-          docker logs customers-redis || true
-          exit 1
 
       - name: Ping redis
         run: docker exec customers-redis redis-cli ping
+
+      - name: Verify postgres seed loaded
+        run: |
+          count=$(docker exec customers-postgres psql -U customers -d customers -tAc "SELECT count(*) FROM customers;")
+          echo "customers rows: $count"
+          [ "$count" -eq 25 ]
 
       - name: Tear down
         if: always()
