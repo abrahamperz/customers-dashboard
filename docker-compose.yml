@@ -60,18 +60,18 @@ services:
       retries: 5
     restart: unless-stopped
 
-  # frontend:
-  #   build: ./frontend
-  #   container_name: customers-frontend
-  #   env_file: .env
-  #   environment:
-  #     API_BASE_URL: http://backend:3000
-  #   ports:
-  #     - "5173:3000"
-  #   depends_on:
-  #     backend:
-  #       condition: service_healthy
-  #   restart: unless-stopped
+  frontend:
+    build: ./frontend
+    container_name: customers-frontend
+    env_file: .env
+    environment:
+      API_BASE_URL: http://backend:3000
+    ports:
+      - "5173:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   postgres-data:
